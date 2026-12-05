@@ -17,6 +17,7 @@ export interface CampusEvent {
   startTime: string;
   category: EventCategory;
   capacity: number;
+  createdById: number | null;
   createdAt: string;
   updatedAt: string;
 }

@@ -157,6 +157,7 @@ export function EventsPage() {
   function handleLogout() {
     clearStoredToken();
     setCurrentUser(null);
+    closeForm();
   }
 
   const hasActiveFilter = Boolean(categoryFilter || searchQuery.trim());
@@ -202,13 +203,15 @@ export function EventsPage() {
               </button>
             </div>
           )}
-          <button
-            type="button"
-            className="btn btn-primary"
-            onClick={showForm && !editingEvent ? closeForm : openCreateForm}
-          >
-            {showForm && !editingEvent ? 'Close Form' : '+ New Event'}
-          </button>
+          {currentUser && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={showForm && !editingEvent ? closeForm : openCreateForm}
+            >
+              {showForm && !editingEvent ? 'Close Form' : '+ New Event'}
+            </button>
+          )}
         </div>
       </header>
 
@@ -292,6 +295,7 @@ export function EventsPage() {
             <EventCard
               key={event.id}
               event={event}
+              canManage={currentUser !== null && event.createdById === currentUser.id}
               onEdit={openEditForm}
               onDelete={handleDelete}
             />

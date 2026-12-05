@@ -2,6 +2,7 @@ import type { CampusEvent } from '../types/event';
 
 interface EventCardProps {
   event: CampusEvent;
+  canManage: boolean;
   onEdit: (event: CampusEvent) => void;
   onDelete: (event: CampusEvent) => void;
 }
@@ -14,7 +15,7 @@ function formatDateTime(isoString: string): string {
   }).format(date);
 }
 
-export function EventCard({ event, onEdit, onDelete }: EventCardProps) {
+export function EventCard({ event, canManage, onEdit, onDelete }: EventCardProps) {
   return (
     <article className="event-card">
       <div className="event-card-top">
@@ -37,14 +38,16 @@ export function EventCard({ event, onEdit, onDelete }: EventCardProps) {
         </div>
       </dl>
 
-      <div className="event-card-actions">
-        <button type="button" className="btn btn-secondary btn-sm" onClick={() => onEdit(event)}>
-          Edit
-        </button>
-        <button type="button" className="btn btn-danger btn-sm" onClick={() => onDelete(event)}>
-          Delete
-        </button>
-      </div>
+      {canManage && (
+        <div className="event-card-actions">
+          <button type="button" className="btn btn-secondary btn-sm" onClick={() => onEdit(event)}>
+            Edit
+          </button>
+          <button type="button" className="btn btn-danger btn-sm" onClick={() => onDelete(event)}>
+            Delete
+          </button>
+        </div>
+      )}
     </article>
   );
 }
