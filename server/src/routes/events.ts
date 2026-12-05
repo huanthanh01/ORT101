@@ -1,8 +1,10 @@
 import { Router } from 'express';
 import { z } from 'zod';
+import { requireAuth, type AuthenticatedRequest } from '../lib/auth';
 import {
   createEvent,
   deleteEvent,
+  ForbiddenError,
   getEventById,
   listEvents,
   updateEvent,
@@ -91,23 +93,35 @@ eventsRouter.get('/:id', async (req, res, next) => {
   }
 });
 
-eventsRouter.post('/', async (req, res, next) => {
+eventsRouter.post('/', requireAuth, async (req: AuthenticatedRequest, res, next) => {
   try {
+    const userId = req.user?.userId;
+    if (!userId) {
+      res.status(401).json({ error: 'Authentication required' });
+      return;
+    }
+
     const parsed = eventBodySchema.safeParse(req.body);
     if (!parsed.success) {
       res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid event payload' });
       return;
     }
 
-    const created = await createEvent(parsed.data);
+    const created = await createEvent(parsed.data, userId);
     res.status(201).json(created);
   } catch (err) {
     next(err);
   }
 });
 
-eventsRouter.put('/:id', async (req, res, next) => {
+eventsRouter.put('/:id', requireAuth, async (req: AuthenticatedRequest, res, next) => {
   try {
+    const userId = req.user?.userId;
+    if (!userId) {
+      res.status(401).json({ error: 'Authentication required' });
+      return;
+    }
+
     const parsedId = eventIdSchema.safeParse(req.params.id);
     if (!parsedId.success) {
       res.status(400).json({ error: parsedId.error.issues[0]?.message ?? 'Invalid event ID' });
@@ -120,7 +134,7 @@ eventsRouter.put('/:id', async (req, res, next) => {
       return;
     }
 
-    const updated = await updateEvent(parsedId.data, parsedBody.data);
+    const updated = await updateEvent(parsedId.data, parsedBody.data, userId);
     if (!updated) {
       res.status(404).json({ error: 'Event not found' });
       return;
@@ -128,19 +142,29 @@ eventsRouter.put('/:id', async (req, res, next) => {
 
     res.json(updated);
   } catch (err) {
+    if (err instanceof ForbiddenError) {
+      res.status(403).json({ error: err.message });
+      return;
+    }
     next(err);
   }
 });
 
-eventsRouter.delete('/:id', async (req, res, next) => {
+eventsRouter.delete('/:id', requireAuth, async (req: AuthenticatedRequest, res, next) => {
   try {
+    const userId = req.user?.userId;
+    if (!userId) {
+      res.status(401).json({ error: 'Authentication required' });
+      return;
+    }
+
     const parsedId = eventIdSchema.safeParse(req.params.id);
     if (!parsedId.success) {
       res.status(400).json({ error: parsedId.error.issues[0]?.message ?? 'Invalid event ID' });
       return;
     }
 
-    const deleted = await deleteEvent(parsedId.data);
+    const deleted = await deleteEvent(parsedId.data, userId);
     if (!deleted) {
       res.status(404).json({ error: 'Event not found' });
       return;
@@ -148,6 +172,10 @@ eventsRouter.delete('/:id', async (req, res, next) => {
 
     res.status(204).send();
   } catch (err) {
+    if (err instanceof ForbiddenError) {
+      res.status(403).json({ error: err.message });
+      return;
+    }
     next(err);
   }
 });
