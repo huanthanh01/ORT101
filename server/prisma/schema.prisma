@@ -7,6 +7,15 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model User {
+  id           Int      @id @default(autoincrement())
+  email        String   @unique
+  passwordHash String
+  name         String
+  role         String   @default("student")
+  createdAt    DateTime @default(now())
+}
+
 model Event {
   id          Int      @id @default(autoincrement())
   title       String

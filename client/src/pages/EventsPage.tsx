@@ -1,12 +1,22 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  clearStoredToken,
+  fetchCurrentUser,
+  getStoredToken,
+  loginApi,
+  registerApi,
+  setStoredToken,
+} from '../api/auth';
+import {
   createEventApi,
   deleteEventApi,
   fetchEvents,
   updateEventApi,
 } from '../api/events';
+import { AuthForm, type AuthMode } from '../components/AuthForm';
 import { EventCard } from '../components/EventCard';
 import { EventForm } from '../components/EventForm';
+import type { AuthUser, LoginPayload, RegisterPayload } from '../types/auth';
 import { EVENT_CATEGORIES, type CampusEvent, type EventPayload } from '../types/event';
 
 export function EventsPage() {
@@ -21,6 +31,24 @@ export function EventsPage() {
   const [editingEvent, setEditingEvent] = useState<CampusEvent | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
+
+  const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
+  const [authMode, setAuthMode] = useState<AuthMode | null>(null);
+  const [authSubmitting, setAuthSubmitting] = useState(false);
+  const [authError, setAuthError] = useState<string | null>(null);
+
+  useEffect(() => {
+    const token = getStoredToken();
+    if (!token) {
+      return;
+    }
+    void fetchCurrentUser(token)
+      .then((user) => setCurrentUser(user))
+      .catch(() => {
+        clearStoredToken();
+        setCurrentUser(null);
+      });
+  }, []);
 
   const loadEvents = useCallback(async () => {
     setLoading(true);
@@ -96,6 +124,41 @@ export function EventsPage() {
     }
   }
 
+  async function handleLogin(payload: LoginPayload) {
+    setAuthSubmitting(true);
+    setAuthError(null);
+    try {
+      const result = await loginApi(payload);
+      setStoredToken(result.token);
+      setCurrentUser(result.user);
+      setAuthMode(null);
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Failed to sign in');
+    } finally {
+      setAuthSubmitting(false);
+    }
+  }
+
+  async function handleRegister(payload: RegisterPayload) {
+    setAuthSubmitting(true);
+    setAuthError(null);
+    try {
+      const result = await registerApi(payload);
+      setStoredToken(result.token);
+      setCurrentUser(result.user);
+      setAuthMode(null);
+    } catch (err) {
+      setAuthError(err instanceof Error ? err.message : 'Failed to register');
+    } finally {
+      setAuthSubmitting(false);
+    }
+  }
+
+  function handleLogout() {
+    clearStoredToken();
+    setCurrentUser(null);
+  }
+
   const hasActiveFilter = Boolean(categoryFilter || searchQuery.trim());
 
   return (
@@ -105,14 +168,70 @@ export function EventsPage() {
           <h1>Campus Event Hub</h1>
           <p className="subtitle">Discover and manage upcoming student events</p>
         </div>
-        <button
-          type="button"
-          className="btn btn-primary"
-          onClick={showForm && !editingEvent ? closeForm : openCreateForm}
-        >
-          {showForm && !editingEvent ? 'Close Form' : '+ New Event'}
-        </button>
+        <div className="header-actions">
+          {currentUser ? (
+            <div className="user-pill">
+              <span className="user-name">
+                {currentUser.name} ({currentUser.role})
+              </span>
+              <button type="button" className="btn btn-secondary btn-sm" onClick={handleLogout}>
+                Sign Out
+              </button>
+            </div>
+          ) : (
+            <div className="auth-buttons">
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  setAuthError(null);
+                  setAuthMode(authMode === 'login' ? null : 'login');
+                }}
+              >
+                Sign In
+              </button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => {
+                  setAuthError(null);
+                  setAuthMode(authMode === 'register' ? null : 'register');
+                }}
+              >
+                Register
+              </button>
+            </div>
+          )}
+          <button
+            type="button"
+            className="btn btn-primary"
+            onClick={showForm && !editingEvent ? closeForm : openCreateForm}
+          >
+            {showForm && !editingEvent ? 'Close Form' : '+ New Event'}
+          </button>
+        </div>
       </header>
+
+      {authMode && !currentUser && (
+        <section className="panel" aria-label="Authentication form">
+          <AuthForm
+            key={authMode}
+            mode={authMode}
+            submitting={authSubmitting}
+            serverError={authError}
+            onSwitchMode={(nextMode) => {
+              setAuthError(null);
+              setAuthMode(nextMode);
+            }}
+            onLogin={handleLogin}
+            onRegister={handleRegister}
+            onCancel={() => {
+              setAuthMode(null);
+              setAuthError(null);
+            }}
+          />
+        </section>
+      )}
 
       {showForm && (
         <section className="panel" aria-label="Event form">
