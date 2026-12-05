@@ -14,6 +14,7 @@ model User {
   name         String
   role         String   @default("student")
   createdAt    DateTime @default(now())
+  events       Event[]
 }
 
 model Event {
@@ -24,6 +25,8 @@ model Event {
   startTime   DateTime
   category    String
   capacity    Int
+  createdById Int?
+  createdBy   User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
   createdAt   DateTime @default(now())
   updatedAt   DateTime @updatedAt
 }
