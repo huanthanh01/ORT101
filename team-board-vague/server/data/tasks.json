@@ -1,0 +1,29 @@
+[
+  {
+    "id": "task-1",
+    "title": "Set up project repository",
+    "description": "Initialize repo structure and invite all team members.",
+    "assignee": "Minh",
+    "priority": "high",
+    "status": "done",
+    "createdAt": "2026-12-01T09:00:00.000Z"
+  },
+  {
+    "id": "task-2",
+    "title": "Design Kanban board UI",
+    "description": "Create responsive columns for To do, Doing, and Done.",
+    "assignee": "Lan",
+    "priority": "medium",
+    "status": "todo",
+    "createdAt": "2026-12-01T10:15:00.000Z"
+  },
+  {
+    "id": "task-3",
+    "title": "Write API endpoints for tasks",
+    "description": "Implement CRUD endpoints in Node.js + Express.",
+    "assignee": "Huy",
+    "priority": "high",
+    "status": "doing",
+    "createdAt": "2026-12-01T11:00:00.000Z"
+  }
+]
