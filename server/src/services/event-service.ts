@@ -36,18 +36,37 @@ export async function listEvents(filter: EventFilter = {}): Promise<Event[]> {
   );
 }
 
+export class ForbiddenError extends Error {
+  constructor(message = 'Forbidden') {
+    super(message);
+  }
+}
+
 export async function getEventById(id: number): Promise<Event | null> {
   return prisma.event.findUnique({ where: { id } });
 }
 
-export async function createEvent(input: EventInput): Promise<Event> {
-  return prisma.event.create({ data: input });
+export async function createEvent(input: EventInput, createdById: number): Promise<Event> {
+  return prisma.event.create({
+    data: {
+      ...input,
+      createdById,
+    },
+  });
 }
 
-export async function updateEvent(id: number, input: EventInput): Promise<Event | null> {
+export async function updateEvent(
+  id: number,
+  input: EventInput,
+  actorUserId: number,
+): Promise<Event | null> {
   const existing = await prisma.event.findUnique({ where: { id } });
   if (!existing) {
     return null;
+  }
+
+  if (existing.createdById !== actorUserId) {
+    throw new ForbiddenError('Forbidden');
   }
 
   return prisma.event.update({
@@ -56,10 +75,14 @@ export async function updateEvent(id: number, input: EventInput): Promise<Event 
   });
 }
 
-export async function deleteEvent(id: number): Promise<boolean> {
+export async function deleteEvent(id: number, actorUserId: number): Promise<boolean> {
   const existing = await prisma.event.findUnique({ where: { id } });
   if (!existing) {
     return false;
+  }
+
+  if (existing.createdById !== actorUserId) {
+    throw new ForbiddenError('Forbidden');
   }
 
   await prisma.event.delete({ where: { id } });

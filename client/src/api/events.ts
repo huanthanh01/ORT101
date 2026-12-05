@@ -1,4 +1,17 @@
 import type { CampusEvent, EventPayload } from '../types/event';
+import { getStoredToken } from './auth';
+
+function authHeaders(includeJsonContentType = false): Record<string, string> {
+  const headers: Record<string, string> = {};
+  if (includeJsonContentType) {
+    headers['Content-Type'] = 'application/json';
+  }
+  const token = getStoredToken();
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
+  }
+  return headers;
+}
 
 interface ApiErrorBody {
   error?: string;
@@ -41,7 +54,7 @@ export async function fetchEvents(filters?: {
 export async function createEventApi(payload: EventPayload): Promise<CampusEvent> {
   const response = await fetch('/api/events', {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders(true),
     body: JSON.stringify(payload),
   });
   if (!response.ok) {
@@ -53,7 +66,7 @@ export async function createEventApi(payload: EventPayload): Promise<CampusEvent
 export async function updateEventApi(id: number, payload: EventPayload): Promise<CampusEvent> {
   const response = await fetch(`/api/events/${id}`, {
     method: 'PUT',
-    headers: { 'Content-Type': 'application/json' },
+    headers: authHeaders(true),
     body: JSON.stringify(payload),
   });
   if (!response.ok) {
@@ -65,6 +78,7 @@ export async function updateEventApi(id: number, payload: EventPayload): Promise
 export async function deleteEventApi(id: number): Promise<void> {
   const response = await fetch(`/api/events/${id}`, {
     method: 'DELETE',
+    headers: authHeaders(false),
   });
   if (!response.ok) {
     throw new Error(await parseError(response));
