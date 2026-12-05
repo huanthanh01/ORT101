@@ -38,9 +38,11 @@ npm --workspace=server run db:generate           # regenerate Prisma client
 ## Conventions
 - TypeScript `strict: true`; no `any` unless justified in a comment.
 - Validate every `POST` and `PUT` request body with `zod` in the route handler.
-- Return all API errors as `{ "error": "<message>" }` with the proper HTTP status (`400`, `404`, `500`).
+- Return all API errors as `{ "error": "<message>" }` with the proper HTTP status (`400`, `401`, `403`, `404`, `409`, `500`).
 - Use `kebab-case` for non-component files (`event-service.ts`) and `PascalCase` for React components (`EventForm.tsx`).
 - Keep client API calls pointing to `/api/...` (proxied to `http://localhost:3000` by Vite in dev).
+- Never return `passwordHash` or secrets in API responses; enforce authentication (`requireAuth`) in routes and ownership checks in services before mutating records.
+- Keep `fileParallelism: false` in `server/vitest.config.ts` whenever multiple integration test files share the local SQLite database.
 
 ## Workflow rules for the agent
 - For any change touching more than one file: **propose a plan and file list first** and wait for approval.
